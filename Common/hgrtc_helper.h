@@ -108,9 +108,11 @@ inline void compileFileToHGBIN(char *filename,
     }
 
     if (requiresCGheaders) {
-        char headerName[256];
-        std::snprintf(headerName, sizeof(headerName), "%s", "cooperative_groups.h");
-
+#if __has_include(<sail/cooperative_groups.h>)
+        const char *headerName = "sail/cooperative_groups.h";
+#else
+        const char *headerName = "cooperative_groups.h";
+#endif
         char *located = findSampleAsset(headerName, argv[0]);
         if (!located) {
             std::cerr << "\nerror: header file " << headerName << " not found!\n";
@@ -120,7 +122,7 @@ inline void compileFileToHGBIN(char *filename,
         std::string include_path = located;
         std::free(located);
         if (!include_path.empty()) {
-            const std::size_t hit = include_path.find(headerName);
+            const std::size_t hit = include_path.rfind(headerName);
             include_path.erase(hit);
         } else {
             std::printf(
@@ -134,7 +136,7 @@ inline void compileFileToHGBIN(char *filename,
         opt += include_path;
         compileParams[numCompileOptions] = reinterpret_cast<char *>(
             std::malloc(sizeof(char) * (opt.length() + 1)));
-        std::snprintf(compileParams[numCompileOptions], opt.size(),
+        std::snprintf(compileParams[numCompileOptions], opt.size() + 1,
                       "%s", opt.c_str());
         ++numCompileOptions;
     }

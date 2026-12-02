@@ -30,14 +30,20 @@
 #include <cstdlib>
 #include <cstring>
 
+#if __has_include(<sail/cooperative_groups.h>)
+#include <sail/cooperative_groups.h>
+#include <sail/cooperative_groups/reduce.h>
+#include <sail/cooperative_groups/scan.h>
+namespace cg = sail::cooperative_groups;
+#else
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
 #include <cooperative_groups/scan.h>
+namespace cg = cooperative_groups;
+#endif
 #include <hggc_runtime.h>
 #include <helper_hggc.h>
 #include <helper_functions.h>
-
-namespace cg = cooperative_groups;
 
 namespace {
 constexpr int NUM_ELEMS   = 1 << 20;   // 1M elements

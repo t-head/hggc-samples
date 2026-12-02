@@ -23,6 +23,20 @@
 #include <cstdio>
 #include <cstdlib>
 
+#if __has_include(<sail/thrust/copy.h>)
+#include <sail/thrust/copy.h>
+#include <sail/thrust/device_vector.h>
+#include <sail/thrust/functional.h>
+#include <sail/thrust/generate.h>
+#include <sail/thrust/host_vector.h>
+#include <sail/thrust/random.h>
+#include <sail/thrust/reduce.h>
+#include <sail/thrust/scan.h>
+#include <sail/thrust/sort.h>
+#include <sail/thrust/transform.h>
+#include <sail/thrust/unique.h>
+namespace sample_thrust = sail::thrust;
+#else
 #include <thrust/copy.h>
 #include <thrust/device_vector.h>
 #include <thrust/functional.h>
@@ -32,7 +46,10 @@
 #include <thrust/reduce.h>
 #include <thrust/scan.h>
 #include <thrust/sort.h>
+#include <thrust/transform.h>
 #include <thrust/unique.h>
+namespace sample_thrust = thrust;
+#endif
 
 #include <hggc_runtime.h>
 #include <helper_hggc.h>
@@ -70,24 +87,24 @@ int main(int argc, char **argv)
     checkHggcErrors(hggcEventCreate(&ev_stop));
 
     // ---- Step 1: Generate random data ----
-    thrust::host_vector<unsigned int> h_data(N);
-    thrust::default_random_engine rng(42);
-    thrust::uniform_int_distribution<unsigned int> dist(0, 9999);
+    sample_thrust::host_vector<unsigned int> h_data(N);
+    sample_thrust::default_random_engine rng(42);
+    sample_thrust::uniform_int_distribution<unsigned int> dist(0, 9999);
     for (int i = 0; i < N; ++i) h_data[i] = dist(rng);
 
-    thrust::device_vector<unsigned int> d_data = h_data;
+    sample_thrust::device_vector<unsigned int> d_data = h_data;
     printf("  Input: %d elements in [0, 9999]\n\n", N);
 
     // ---- Step 2: Sort ----
     checkHggcErrors(hggcEventRecord(ev_start, 0));
-    thrust::sort(d_data.begin(), d_data.end());
+    sample_thrust::sort(d_data.begin(), d_data.end());
     checkHggcErrors(hggcEventRecord(ev_stop, 0));
     checkHggcErrors(hggcEventSynchronize(ev_stop));
     printf("  sort            : %7.3f ms  (%d elements)\n",
            event_elapsed_ms(ev_start, ev_stop), N);
 
     // Validate sort.
-    thrust::host_vector<unsigned int> h_sorted = d_data;
+    sample_thrust::host_vector<unsigned int> h_sorted = d_data;
     bool sort_ok = true;
     for (int i = 1; i < N && sort_ok; ++i) {
         if (h_sorted[i - 1] > h_sorted[i]) sort_ok = false;
@@ -95,7 +112,7 @@ int main(int argc, char **argv)
 
     // ---- Step 3: Unique (remove duplicates) ----
     checkHggcErrors(hggcEventRecord(ev_start, 0));
-    auto new_end = thrust::unique(d_data.begin(), d_data.end());
+    auto new_end = sample_thrust::unique(d_data.begin(), d_data.end());
     checkHggcErrors(hggcEventRecord(ev_stop, 0));
     checkHggcErrors(hggcEventSynchronize(ev_stop));
     int unique_count = static_cast<int>(new_end - d_data.begin());
@@ -106,9 +123,9 @@ int main(int argc, char **argv)
     d_data.resize(unique_count);
 
     // ---- Step 4: Transform (square each element) ----
-    thrust::device_vector<unsigned int> d_squared(unique_count);
+    sample_thrust::device_vector<unsigned int> d_squared(unique_count);
     checkHggcErrors(hggcEventRecord(ev_start, 0));
-    thrust::transform(d_data.begin(), d_data.end(), d_squared.begin(), square_op());
+    sample_thrust::transform(d_data.begin(), d_data.end(), d_squared.begin(), square_op());
     checkHggcErrors(hggcEventRecord(ev_stop, 0));
     checkHggcErrors(hggcEventSynchronize(ev_stop));
     printf("  transform (x^2) : %7.3f ms  (%d elements)\n",
@@ -116,17 +133,17 @@ int main(int argc, char **argv)
 
     // ---- Step 5: Reduce (sum of squares) ----
     checkHggcErrors(hggcEventRecord(ev_start, 0));
-    unsigned long long sum = thrust::reduce(
-        d_squared.begin(), d_squared.end(), 0ULL, thrust::plus<unsigned long long>());
+    unsigned long long sum = sample_thrust::reduce(
+        d_squared.begin(), d_squared.end(), 0ULL, sample_thrust::plus<unsigned long long>());
     checkHggcErrors(hggcEventRecord(ev_stop, 0));
     checkHggcErrors(hggcEventSynchronize(ev_stop));
     printf("  reduce (sum)    : %7.3f ms  (result = %llu)\n",
            event_elapsed_ms(ev_start, ev_stop), sum);
 
     // ---- Step 6: Inclusive scan (prefix sum) ----
-    thrust::device_vector<unsigned int> d_scan(unique_count);
+    sample_thrust::device_vector<unsigned int> d_scan(unique_count);
     checkHggcErrors(hggcEventRecord(ev_start, 0));
-    thrust::inclusive_scan(d_data.begin(), d_data.end(), d_scan.begin());
+    sample_thrust::inclusive_scan(d_data.begin(), d_data.end(), d_scan.begin());
     checkHggcErrors(hggcEventRecord(ev_stop, 0));
     checkHggcErrors(hggcEventSynchronize(ev_stop));
     printf("  inclusive_scan  : %7.3f ms  (%d elements)\n",
@@ -134,7 +151,7 @@ int main(int argc, char **argv)
 
     // Validate scan: last element should equal reduce of original.
     unsigned int scan_total = d_scan.back();
-    unsigned int reduce_check = thrust::reduce(d_data.begin(), d_data.end(), 0u);
+    unsigned int reduce_check = sample_thrust::reduce(d_data.begin(), d_data.end(), 0u);
     bool scan_ok = (scan_total == reduce_check);
 
     // ---- Summary ----

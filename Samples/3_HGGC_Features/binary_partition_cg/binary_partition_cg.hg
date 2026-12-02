@@ -26,13 +26,18 @@
 #include <cstdio>
 #include <cstdlib>
 
+#if __has_include(<sail/cooperative_groups.h>)
+#include <sail/cooperative_groups.h>
+#include <sail/cooperative_groups/reduce.h>
+namespace cg = sail::cooperative_groups;
+#else
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
+namespace cg = cooperative_groups;
+#endif
 #include <hggc_runtime.h>
 #include <helper_hggc.h>
 #include <helper_functions.h>
-
-namespace cg = cooperative_groups;
 
 namespace {
 constexpr int N = 32768;
