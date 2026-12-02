@@ -16,10 +16,14 @@
  *      blocks using bitonic merge network (log2(num_blocks) iterations)
  */
 
+#if __has_include(<sail/cooperative_groups.h>)
+#include <sail/cooperative_groups.h>
+namespace cg = sail::cooperative_groups;
+#else
 #include <cooperative_groups.h>
-#include <helper_hggc.h>
-
 namespace cg = cooperative_groups;
+#endif
+#include <helper_hggc.h>
 
 typedef unsigned int uint;
 

@@ -3,13 +3,12 @@
 # and hggc_pipeline.h; they are provided by the T-HEAD SAIL SDK and needed by
 # the HGRTC target which loads the kernel source at runtime via findSampleAsset().
 # ---------------------------------------------------------------------------
-if(DEFINED ENV{PPU_SDK})
-    find_path(PPU_SDK_TARGET_INCLUDE_DIR
-        NAMES cooperative_groups.h hggc_pipeline.h
-        PATHS $ENV{PPU_SDK}/targets/x86_64-linux/include
-              $ENV{PPU_SDK}/include
-        NO_DEFAULT_PATH)
-endif()
+find_path(PPU_SDK_TARGET_INCLUDE_DIR
+    NAMES sail/cooperative_groups.h cooperative_groups.h
+    HINTS ${HGGCToolkit_INCLUDE_DIR}
+    PATHS $ENV{PPU_SDK}/targets/x86_64-linux/include
+          $ENV{PPU_SDK}/include
+    NO_DEFAULT_PATH)
 if(NOT PPU_SDK_TARGET_INCLUDE_DIR)
     message(WARNING
         "SDK target include directory not found via PPU_SDK; "
@@ -50,6 +49,16 @@ if(PPU_SDK_TARGET_INCLUDE_DIR)
                 ${PPU_SDK_TARGET_INCLUDE_DIR}/cooperative_groups
                 $<TARGET_FILE_DIR:matrix_mul_runtime_compile>/cooperative_groups
             COMMENT "Mirroring cooperative_groups/ headers next to matrix_mul_runtime_compile")
+    endif()
+    if(IS_DIRECTORY "${PPU_SDK_TARGET_INCLUDE_DIR}/sail/cooperative_groups")
+        add_custom_command(TARGET matrix_mul_runtime_compile POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                ${PPU_SDK_TARGET_INCLUDE_DIR}/sail/cooperative_groups
+                $<TARGET_FILE_DIR:matrix_mul_runtime_compile>/sail/cooperative_groups
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${PPU_SDK_TARGET_INCLUDE_DIR}/sail/cooperative_groups.h
+                $<TARGET_FILE_DIR:matrix_mul_runtime_compile>/sail/cooperative_groups.h
+            COMMENT "Mirroring sail/cooperative_groups headers next to matrix_mul_runtime_compile")
     endif()
 endif()
 

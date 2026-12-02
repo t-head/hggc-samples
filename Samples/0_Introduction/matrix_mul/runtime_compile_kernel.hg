@@ -7,9 +7,13 @@
  * Sample code demonstrating T-HEAD SAIL SDK usage. This code is provided
  * under the Apache License 2.0 for reference and educational purposes.
  */
+#if __has_include(<sail/cooperative_groups.h>)
+#include <sail/cooperative_groups.h>
+namespace cg = sail::cooperative_groups;
+#else
 #include <cooperative_groups.h>
-
 namespace cg = cooperative_groups;
+#endif
 
 template <int kTile>
 __device__ void gemm_bias_impl(

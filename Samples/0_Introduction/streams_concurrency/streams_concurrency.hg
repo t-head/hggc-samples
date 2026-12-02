@@ -12,13 +12,17 @@
 #include <cstring>
 #include <vector>
 
+#if __has_include(<sail/cooperative_groups.h>)
+#include <sail/cooperative_groups.h>
+namespace cg = sail::cooperative_groups;
+#else
 #include <cooperative_groups.h>
+namespace cg = cooperative_groups;
+#endif
 #include <hggc_runtime.h>
 
 #include <helper_functions.h>
 #include <helper_hggc.h>
-
-namespace cg = cooperative_groups;
 
 #ifndef MAX
 #define MAX(a, b) (a > b ? a : b)
