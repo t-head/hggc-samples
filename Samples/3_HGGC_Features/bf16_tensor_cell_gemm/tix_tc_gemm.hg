@@ -292,6 +292,14 @@ __global__ void tix_tc_gemm_kernel(
 #undef TIX_BF16_LOAD_B
 #undef TIX_TC_PREFIX
 
+#if __HGGCCC_VER_MAJOR__ > 2 || (__HGGCCC_VER_MAJOR__ == 2 && __HGGCCC_VER_MINOR__ >= 3)
+#define BF16_TO_FLOAT __hg_bfloat162float
+#define FLOAT_TO_BF16 __hg_float2bfloat16
+#else
+#define BF16_TO_FLOAT __bfloat162float
+#define FLOAT_TO_BF16 __float2bfloat16
+#endif
+
 // ═══════════════════════════════════════════════════════════════════════
 // CPU reference (bf16 -> f32 GEMM)
 // ═══════════════════════════════════════════════════════════════════════
@@ -303,8 +311,8 @@ static void gemm_cpu_ref(float *D, const __ppu_bfloat16 *A,
         for (int j = 0; j < N; ++j) {
             float sum = 0.0f;
             for (int k = 0; k < K; ++k) {
-                float a = __bfloat162float(A[i * K + k]);
-                float b = __bfloat162float(B[k * N + j]);
+                float a = BF16_TO_FLOAT(A[i * K + k]);
+                float b = BF16_TO_FLOAT(B[k * N + j]);
                 sum += a * b;
             }
             D[i * N + j] = sum;
@@ -343,9 +351,9 @@ int main(int argc, char **argv)
         return (rand() % 11) - 5;                    // 10%: [-5, 5]
     };
     for (int i = 0; i < M_GLOBAL * K_GLOBAL; ++i)
-        h_A[i] = __float2bfloat16((float)rand_int());
+        h_A[i] = FLOAT_TO_BF16(static_cast<float>(rand_int()));
     for (int i = 0; i < K_GLOBAL * N_GLOBAL; ++i)
-        h_B[i] = __float2bfloat16((float)rand_int());
+        h_B[i] = FLOAT_TO_BF16(static_cast<float>(rand_int()));
 
     // Device allocations.
     __ppu_bfloat16 *d_A, *d_B;
